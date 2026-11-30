@@ -198,12 +198,8 @@ rtcwake, KVM/libvirt — the thing you mostly only need after a fresh install):
 ansible-playbook playbooks/provision.yaml
 ```
 
-For the regular maintenance pass (apt/snap/flatpak upgrades), run the
-`system_update` role via `run_role.yaml`:
-
-```sh
-ansible-playbook playbooks/run_role.yaml -e role_name=system_update --limit workstations
-```
+For routine updates after that, see
+[Keep Machines Up to Date](#keep-machines-up-to-date) below.
 
 `provision.yaml`'s tasks are tagged by concern (`timezone`, `ufw`, `preferences`, `users`, `apt_packages`,
 `snap_packages`, `docker`, `rtcwake`, `syncthing`, `node_exporter`, `kvmhosts`), so you
@@ -229,3 +225,38 @@ ansible-playbook playbooks/run_role.yaml -e role_name=syncthing
 
 Add `--vault-password-file .vault_pass` to any of these if the repo has
 vaulted values again by the time you're running them (see Secrets above).
+
+## Keep Machines Up to Date
+
+The `full_update` role is the regular maintenance pass. Run it on whatever
+schedule you like:
+
+```sh
+ansible-playbook playbooks/run_role.yaml -e role_name=full_update --limit workstations
+```
+
+It runs three existing roles in order:
+
+| Step | Role | What it does |
+| --- | --- | --- |
+| 1 | `system_update` | Refreshes the apt cache and upgrades all apt packages, then runs `snap refresh` and `flatpak update` (each only if snapd/flatpak is installed). |
+| 2 | `apt_packages` | Installs anything in `apt_packages_list` + `apt_packages_extra` that's missing. |
+| 3 | `snap_packages` | Installs anything in `snap_packages_list` + `snap_packages_extra` that's missing. |
+
+Upgrades come first so the installs run against a fresh package cache.
+Steps 2 and 3 only add packages. They never remove one, so taking a
+package off a list doesn't uninstall it from machines that already have it.
+
+So to roll a new package out to every machine, add it to the base list in
+`roles/apt_packages/defaults/main.yaml` or
+`roles/snap_packages/defaults/main.yaml` and run `full_update`. For a
+single machine, add it to `apt_packages_extra` / `snap_packages_extra` in
+that machine's `inventory/host_vars/<hostname>.yaml` instead, and narrow
+the run with `--limit <hostname>`.
+
+Variations:
+
+- **Only upgrade what's installed** (skip the package lists): use
+  `-e role_name=system_update`.
+- **Only install missing packages** (no upgrades): run `provision.yaml`
+  with `--tags apt_packages,snap_packages`.

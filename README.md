@@ -14,6 +14,8 @@ local Ubuntu workstations:
 2. Boot the target machine with that config. It comes up with an `ansible`
    user reachable over SSH.
 3. Use `ansible/` to configure the machine.
+4. Keep it current by running the `full_update` role periodically (see
+   [Keep Machines Up to Date](ansible/README.md#keep-machines-up-to-date)).
 
 The two directories don't depend on each other beyond that hand-off — see
 each one's own README for setup and usage, or [`Setup.md`](Setup.md) for

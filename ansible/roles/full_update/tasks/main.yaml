@@ -1,0 +1,19 @@
+---
+# Regular maintenance pass: upgrade everything already installed, then
+# install anything from the curated apt/snap lists that's missing (e.g.
+# a package added to apt_packages_list or snap_packages_extra since the
+# host was last provisioned).
+#
+# Upgrade first, so the package installs below run against a fresh apt
+# cache and an up-to-date snapd.
+- name: Update apt, snap, and flatpak packages
+  ansible.builtin.import_role:
+    name: system_update
+
+- name: Install missing apt packages
+  ansible.builtin.import_role:
+    name: apt_packages
+
+- name: Install missing snap packages
+  ansible.builtin.import_role:
+    name: snap_packages
