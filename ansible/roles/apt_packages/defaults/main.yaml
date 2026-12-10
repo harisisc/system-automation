@@ -21,3 +21,4 @@ apt_packages_list:
   - ansible
   - imagemagick
   - simple-scan
+  - pandoc
