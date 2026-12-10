@@ -1,14 +1,4 @@
 ---
-# Read-only, so this should run for real even under --check - needed to
-# tell "just created this run" apart from "already existed" below.
-- name: Check which configured users already exist
-  ansible.builtin.command: getent passwd {{ item.username }}
-  loop: "{{ users }}"
-  register: existing_users_check
-  check_mode: false
-  failed_when: false
-  changed_when: false
-
 - name: Create configured users
   ansible.builtin.user:
     name: "{{ item.username }}"
@@ -26,16 +16,11 @@
     update_password: on_create
   loop: "{{ users }}"
 
-# Only for accounts that didn't already exist before this run (per the
-# getent check above), and only when a fresh user_password was actually
-# set - re-running this role to reconcile accounts (e.g. via
-# provision.yaml, or a second bootstrap.yaml run) shouldn't keep
-# re-expiring passwords people have already changed.
-- name: Force password change at next login for newly created users
-  ansible.builtin.command: passwd --expire {{ item.item.username }}
-  loop: "{{ existing_users_check.results }}"
-  when: user_password | length > 0 and item.rc != 0
-  changed_when: true
+# The initial password is deliberately NOT expired (passwd --expire).
+# Forcing the change at the GDM login screen creates the GNOME login
+# keyring with the old password, so it no longer unlocks at login. Users
+# change it themselves after logging in instead - see "Change Your
+# Password" in the README.
 
 # A key per user per machine, for SSH and GitHub etc. Public keys are
 # copied to where they're needed by hand. Only created when the user has

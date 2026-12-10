@@ -101,9 +101,44 @@ It prompts for three things each run: the machine's hostname, a shared
 initial password for the configured accounts, and an optional Tailscale
 auth key (see below). That password isn't stored
 anywhere — it's typed fresh every run and immediately hashed on the fly —
-and each account is forced to change it at first login (`passwd --expire`),
-so it only needs to work long enough for someone to log in once and set
-their own. Nothing about a user's real password ever lives in this repo.
+and it only needs to work long enough for someone to log in once and set
+their own (see [Change Your Password](#change-your-password) below).
+Nothing about a user's real password ever lives in this repo.
+
+### Change Your Password
+
+Every new account starts with the shared initial password, and nothing
+forces a change. Each user should change it right after their first
+login, **from inside their desktop session**:
+
+- **Settings → System → Users → Password**, or
+- `passwd` in a terminal.
+
+Changing it from inside the session also re-encrypts the GNOME login
+keyring (`~/.local/share/keyrings`) with the new password. Change it any
+other way and the keyring stays locked with the old password, and every
+login then pops up *"The password you use to log in to your computer no
+longer matches that of your login keyring"*. That includes `sudo passwd
+<user>` from another account and a forced change at the login screen
+(which is why this repo doesn't use `passwd --expire`).
+
+**If that prompt appears** (e.g. after an admin reset someone's password):
+
+1. Open **Passwords and Keys** (`seahorse`; `sudo apt install seahorse`
+   if it's missing).
+2. Right-click **Login** in the left panel → **Change Password**.
+3. Enter the old password, then the current login password twice. For an
+   account that never changed its password from inside the session, the
+   old password is the shared initial password from bootstrap.
+
+**If nobody knows the old password**, the keyring can't be opened.
+Move it aside and log out and back in; GNOME creates a new one with the
+current password. Every secret saved in the old one (Wi-Fi, browser and
+app logins) is lost.
+
+```sh
+mv ~/.local/share/keyrings ~/.local/share/keyrings.bak
+```
 
 ### Connect to Tailscale
 

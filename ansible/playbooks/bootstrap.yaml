@@ -12,7 +12,7 @@
       prompt: "Hostname for this machine"
       private: false
     - name: user_password
-      prompt: "Initial password for user accounts (forced to change at first login)"
+      prompt: "Initial password for user accounts (change it after first login)"
       private: true
       confirm: true
     # Optional. A one-off auth key from

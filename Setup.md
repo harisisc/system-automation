@@ -167,8 +167,8 @@ ansible-playbook playbooks/bootstrap.yaml --limit 192.168.1.91
 Prompts for the machine's hostname, a shared initial password for the
 configured accounts, and an optional Tailscale auth key (generate one as
 in step 7 first if you want to connect it now; press Enter to skip). That
-password isn't stored anywhere and each
-account is forced to change it at first login. It then shows the target
+password isn't stored anywhere; each user changes it after their first
+login (step 5). It then shows the target
 and asks you to type the new hostname again before changing anything,
 and refuses any machine that isn't freshly installed. See
 [`ansible/README.md`](ansible/README.md#bootstrap-a-freshly-installed-machine)
@@ -181,10 +181,12 @@ for the full explanation.
 
 ## 5. Log in and set your real password
 
-At the machine's console, log in as your username with the shared
-initial password from step 4. Linux will immediately prompt you to set a
-real password (that's `passwd --expire` from bootstrap.yaml kicking in) —
-set it there.
+At the machine's console, log in to the desktop as your username with
+the shared initial password from step 4. Then change it from inside the
+session, in **Settings → System → Users → Password** or with `passwd` in
+a terminal. Do it from the desktop, not with `sudo passwd`, so the GNOME
+login keyring gets the new password too. See
+[Change Your Password](ansible/README.md#change-your-password).
 
 ## 6. Set the real LUKS passphrase
 
