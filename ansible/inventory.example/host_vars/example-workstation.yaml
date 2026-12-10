@@ -17,3 +17,8 @@ snap_packages_extra:
 # Opt this host in to Prometheus node_exporter (see
 # roles/node_exporter/defaults/main.yaml).
 node_exporter_enabled: true
+
+# Installed for every user on this host on top of the shared
+# vscodium_extensions_list (see roles/vscodium_extensions/defaults/main.yaml).
+vscodium_extensions_extra:
+  - redhat.ansible

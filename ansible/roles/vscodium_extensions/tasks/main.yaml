@@ -1,0 +1,49 @@
+---
+# Extensions are per-user (~/.vscode-oss/extensions), so this runs the
+# codium CLI as each configured user. Needs VSCodium installed first
+# (the codium snap, from the snap_packages role).
+#
+# Only adds extensions: one taken off the lists stays installed. Updates
+# are left to VSCodium's own auto-update.
+- name: Check that VSCodium is installed
+  ansible.builtin.stat:
+    path: "{{ vscodium_bin }}"
+  register: vscodium_bin_stat
+
+- name: Report VSCodium missing
+  ansible.builtin.debug:
+    msg: >-
+      {{ vscodium_bin }} not found, so no VSCodium extensions are
+      installed. Install the codium snap first (snap_packages role).
+  when: not vscodium_bin_stat.stat.exists
+
+# Read-only, so run it for real under --check too.
+- name: List each user's installed VSCodium extensions
+  ansible.builtin.command: "{{ vscodium_bin }} --list-extensions"
+  become: true
+  become_user: "{{ item.username }}"
+  environment:
+    HOME: "/home/{{ item.username }}"
+  loop: "{{ users }}"
+  loop_control:
+    label: "{{ item.username }}"
+  register: vscodium_installed
+  check_mode: false
+  changed_when: false
+  when: vscodium_bin_stat.stat.exists
+
+# Extension IDs are case-insensitive (--list-extensions prints e.g.
+# "Anthropic.claude-code"), so compare lowercased.
+- name: Install missing VSCodium extensions
+  ansible.builtin.command: "{{ vscodium_bin }} --install-extension {{ item.1 }}"
+  become: true
+  become_user: "{{ item.0.item.username }}"
+  environment:
+    HOME: "/home/{{ item.0.item.username }}"
+  loop: >-
+    {{ vscodium_installed.results | default([]) | selectattr('stdout_lines', 'defined')
+       | product(vscodium_extensions_list + vscodium_extensions_extra) | list }}
+  loop_control:
+    label: "{{ item.0.item.username }}: {{ item.1 }}"
+  when: item.1 | lower not in (item.0.stdout_lines | map('lower') | list)
+  changed_when: true

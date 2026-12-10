@@ -1,0 +1,15 @@
+---
+# VSCodium extensions installed for every configured user (see users in
+# group_vars/all.yaml). IDs are <publisher>.<name> as shown on
+# https://open-vsx.org, VSCodium's marketplace - not Microsoft's, so an
+# extension has to be published there to be installable.
+vscodium_extensions_list:
+  - anthropic.claude-code
+
+# Extra extensions for specific hosts or groups, installed alongside
+# vscodium_extensions_list. Set this in host_vars/group_vars instead of
+# overriding vscodium_extensions_list, which would replace the whole list.
+vscodium_extensions_extra: []
+
+# The codium snap (see roles/snap_packages) puts its CLI here.
+vscodium_bin: /snap/bin/codium

@@ -17,3 +17,7 @@
 - name: Install missing snap packages
   ansible.builtin.import_role:
     name: snap_packages
+
+- name: Install missing VSCodium extensions
+  ansible.builtin.import_role:
+    name: vscodium_extensions
