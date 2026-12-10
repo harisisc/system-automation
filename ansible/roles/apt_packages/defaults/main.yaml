@@ -19,3 +19,5 @@ apt_packages_list:
   - vlc
   - cifs-utils
   - ansible
+  - imagemagick
+  - simple-scan
