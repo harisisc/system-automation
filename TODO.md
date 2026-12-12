@@ -207,3 +207,21 @@ are copied where needed by hand. Still to do:
   `ansible_ssh_common_args` with `StrictHostKeyChecking=accept-new` in
   that group's vars), plus a way to clear a machine's old entry when it's
   reinstalled.
+- **GitHub key isn't used by default.** charisis's GitHub key is
+  `~/.ssh/github_ed25519`, not the default `id_ed25519`, and there's no
+  `~/.ssh/config`, so a plain `git push` can't authenticate. On
+  2026-12-10 the push only worked with
+  `GIT_SSH_COMMAND="ssh -o IdentitiesOnly=yes -i ~/.ssh/github_ed25519"`.
+  Review adding to `~/.ssh/config`:
+
+  ```
+  Host github.com
+      IdentityFile ~/.ssh/github_ed25519
+      IdentitiesOnly yes
+  ```
+
+  Also decide whether this belongs in Ansible (e.g. a per-user
+  `~/.ssh/config` entry) or stays a manual step, and whether the
+  per-machine `id_ed25519` keys should be used for GitHub instead.
+  `github.com`'s host key is in `known_hosts` now (fingerprint checked
+  against GitHub's published one).
