@@ -22,3 +22,5 @@ apt_packages_list:
   - imagemagick
   - simple-scan
   - pandoc
+  - libreoffice
+  - libreoffice-gnome
