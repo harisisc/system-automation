@@ -250,7 +250,9 @@ the curated apt/snap package lists, git (with each user's git
 name/email and a git SSH key per user, see step 10), VSCodium, rtcwake, Syncthing, Docker
 (engine + group membership), node_exporter (only on hosts with
 `node_exporter_enabled: true`), KVM/libvirt (skipped when the machine is
-itself a VM), and sets avatars/group membership for
+itself a VM; with a LAN bridge for VMs on hosts that set
+`virtualization_bridge_interface`, see
+[VM LAN Bridge](ansible/README.md#vm-lan-bridge)), and sets avatars/group membership for
 configured users:
 
 ```sh

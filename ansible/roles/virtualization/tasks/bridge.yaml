@@ -1,0 +1,146 @@
+---
+# Moves the host's wired interface onto a bridge, so VMs attached to it
+# are on the LAN like any other machine. Done with a netplan file (the
+# machines' network config is netplan, rendered by NetworkManager); it
+# merges over the installer's own netplan file, turning off DHCP on the
+# interface itself and putting it on the bridge instead.
+#
+# The bridge takes the interface's MAC address, so the router sees the
+# same device and the host keeps its DHCP lease / reservation.
+#
+# Only ever adds the bridge. To remove it, see "VM LAN Bridge" in the
+# README.
+
+- name: Check the bridge interface is wired
+  ansible.builtin.stat:
+    path: "/sys/class/net/{{ virtualization_bridge_interface }}/wireless"
+  register: virtualization_bridge_wireless
+
+- name: Require an existing, wired bridge interface
+  ansible.builtin.assert:
+    that:
+      - virtualization_bridge_interface in ansible_facts['interfaces']
+      - not virtualization_bridge_wireless.stat.exists
+    fail_msg: >-
+      virtualization_bridge_interface is {{ virtualization_bridge_interface }},
+      which {{ 'is Wi-Fi (Wi-Fi interfaces can''t be bridged)'
+               if virtualization_bridge_wireless.stat.exists
+               else 'doesn''t exist on this host' }}.
+      Wired interfaces here: {{ ansible_facts['interfaces']
+        | reject('match', '^(lo|br|virbr|docker|veth|tailscale|wl|vnet)') | join(', ') }}.
+
+- name: Write the bridge's netplan config
+  ansible.builtin.template:
+    src: netplan-bridge.yaml.j2
+    dest: /etc/netplan/60-vm-bridge.yaml
+    owner: root
+    group: root
+    mode: "0600"
+  register: virtualization_netplan
+
+# Applying moves the host's IP onto the bridge, which can drop the SSH
+# connection for a few seconds. So run it in the background, then wait
+# for the host to come back.
+- name: Apply the netplan config
+  ansible.builtin.command: netplan apply
+  async: 120
+  poll: 0
+  changed_when: true
+  when: virtualization_netplan is changed
+
+- name: Wait for the host to come back after moving its IP to the bridge
+  ansible.builtin.wait_for_connection:
+    delay: 10
+    timeout: 180
+  when: virtualization_netplan is changed
+
+- name: Re-read the host's network facts
+  ansible.builtin.setup:
+    gather_subset: [network]
+  when: virtualization_netplan is changed
+
+- name: Require the bridge to have a LAN IP
+  ansible.builtin.assert:
+    that:
+      - (ansible_facts[virtualization_bridge_name] | default({})).ipv4.address is defined
+    fail_msg: >-
+      {{ virtualization_bridge_name }} has no IPv4 address. To undo it, at
+      the console: sudo rm /etc/netplan/60-vm-bridge.yaml && sudo netplan apply
+  when: not ansible_check_mode
+
+# ufw's default forward policy is DROP. When bridged frames pass through
+# iptables (br_netfilter loaded, e.g. by Docker), that drops all VM
+# traffic. Allowing forwarding within the bridge fixes that, and is a
+# no-op otherwise.
+- name: Allow VM traffic through the bridge in ufw
+  community.general.ufw:
+    rule: allow
+    route: true
+    interface_in: "{{ virtualization_bridge_name }}"
+    interface_out: "{{ virtualization_bridge_name }}"
+    comment: "VMs on the LAN bridge"
+
+# A libvirt network for the bridge, so virt-manager lists it by name.
+- name: Check for the libvirt bridge network
+  ansible.builtin.command: virsh --connect qemu:///system net-info {{ virtualization_libvirt_network }}
+  register: virtualization_net_info
+  failed_when: false
+  changed_when: false
+  check_mode: false
+
+- name: Define the libvirt bridge network
+  ansible.builtin.command:
+    cmd: virsh --connect qemu:///system net-define /dev/stdin
+    stdin: "{{ lookup('ansible.builtin.template', 'libvirt-network.xml.j2') }}"
+  changed_when: true
+  when: virtualization_net_info.rc != 0
+
+- name: Autostart the libvirt bridge network
+  ansible.builtin.command: virsh --connect qemu:///system net-autostart {{ virtualization_libvirt_network }}
+  changed_when: true
+  when: virtualization_net_info.rc != 0 or virtualization_net_info.stdout is not search('Autostart:\s+yes')
+
+- name: Start the libvirt bridge network
+  ansible.builtin.command: virsh --connect qemu:///system net-start {{ virtualization_libvirt_network }}
+  changed_when: true
+  when: virtualization_net_info.rc != 0 or virtualization_net_info.stdout is not search('Active:\s+yes')
+
+# VMs in a user's own libvirt session (qemu:///session: GNOME Boxes, and
+# virt-manager's "User session" connection) can't create network devices
+# themselves. QEMU hands that to qemu-bridge-helper, which only attaches
+# to bridges listed in /etc/qemu/bridge.conf and needs to be setuid root
+# (Ubuntu doesn't ship it that way). With both, any local user's VMs can
+# join the bridge - and only that bridge.
+- name: Ensure /etc/qemu exists
+  ansible.builtin.file:
+    path: /etc/qemu
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Allow session VMs to use the bridge
+  ansible.builtin.copy:
+    dest: /etc/qemu/bridge.conf
+    content: |
+      # Managed by Ansible (virtualization role). Bridges qemu-bridge-helper
+      # may attach user-session VMs to.
+      allow {{ virtualization_bridge_name }}
+    owner: root
+    group: root
+    mode: "0644"
+
+# Through dpkg-statoverride rather than chmod, so the setuid bit survives
+# package upgrades of qemu-system-common.
+- name: Check whether qemu-bridge-helper is already setuid
+  ansible.builtin.command: dpkg-statoverride --list {{ virtualization_bridge_helper }}
+  register: virtualization_helper_override
+  failed_when: false
+  changed_when: false
+  check_mode: false
+
+- name: Make qemu-bridge-helper setuid root
+  ansible.builtin.command: >-
+    dpkg-statoverride --update --add root root 4755 {{ virtualization_bridge_helper }}
+  changed_when: true
+  when: virtualization_helper_override.rc != 0

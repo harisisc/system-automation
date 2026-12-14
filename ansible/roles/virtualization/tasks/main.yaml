@@ -5,9 +5,9 @@
       - ansible_distribution == "Ubuntu"
     fail_msg: "This role currently supports Ubuntu only."
 
-- name: Install KVM, QEMU, and GNOME Boxes packages
+- name: Install KVM, QEMU, libvirt, virt-manager, and GNOME Boxes
   ansible.builtin.apt:
-    name: "{{ kvmhosts_packages }}"
+    name: "{{ virtualization_packages }}"
     state: present
     update_cache: true
 
@@ -18,3 +18,8 @@
     append: true
   loop: "{{ libvirt_users }}"
   when: libvirt_users | length > 0
+
+# Only on hosts that opt in with virtualization_bridge_interface.
+- name: Set up the LAN bridge for VMs
+  ansible.builtin.import_tasks: bridge.yaml
+  when: virtualization_bridge_interface | length > 0

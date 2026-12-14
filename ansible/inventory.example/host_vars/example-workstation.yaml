@@ -22,3 +22,8 @@ node_exporter_enabled: true
 # vscodium_extensions_list (see roles/vscodium/defaults/main.yaml).
 vscodium_extensions_extra:
   - redhat.ansible
+
+# Give VMs on this host their own LAN IP through a bridge on this wired
+# interface (see "VM LAN Bridge" in the README). Wired only: Wi-Fi can't
+# be bridged. Leave unset for libvirt's default NAT network only.
+virtualization_bridge_interface: enp35s0

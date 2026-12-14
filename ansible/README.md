@@ -217,6 +217,63 @@ which should answer *"Hi <github-username>! You've successfully
 authenticated..."*. When a machine is retired, delete its key from
 GitHub too.
 
+## VM LAN Bridge
+
+By default, VMs use libvirt's NAT network (`virbr0`): they can reach the
+LAN and internet, but get a private address the rest of the LAN can't
+reach. To give a host's VMs their own LAN IP instead, set its wired
+interface in `inventory/host_vars/<hostname>.yaml` (find it with
+`ip link`; Wi-Fi interfaces can't be bridged):
+
+```yaml
+virtualization_bridge_interface: enp35s0
+```
+
+The `virtualization` role then:
+
+- writes `/etc/netplan/60-vm-bridge.yaml`, which moves that interface onto
+  a bridge, `br0`. The host's own LAN IP moves to `br0` too, using the
+  interface's MAC address, so the router sees the same device and gives
+  it the same IP. Applying it can drop the SSH connection for a few
+  seconds; the role waits for the host to come back, then checks `br0`
+  has an address.
+- allows forwarding within `br0` in ufw, so VM traffic isn't dropped by
+  ufw's default forward policy (this matters once Docker loads
+  `br_netfilter`).
+- defines a libvirt network, `lan`, on top of `br0`.
+- lets VMs in a user's own session (`qemu:///session`, which is where
+  GNOME Boxes and virt-manager's **User session** connection keep them)
+  join `br0`: it allows `br0` in `/etc/qemu/bridge.conf` and makes
+  `qemu-bridge-helper` setuid root (with `dpkg-statoverride`, so package
+  upgrades keep it). The helper only attaches to bridges listed in that
+  file, but any local user's VMs can join `br0`.
+
+To put a VM on the LAN, open it in **virt-manager** and, in its NIC
+settings, pick:
+
+- **Virtual network 'lan'** for VMs on the system connection
+  (**QEMU/KVM**), or
+- **Bridge device**, name `br0`, for VMs on **QEMU/KVM User session**
+  (including VMs made in GNOME Boxes, which has no bridge option of its
+  own).
+
+The VM then gets its IP from the router like any other machine.
+
+The role never removes the bridge. Unsetting the variable leaves it in
+place; to take it out, on the machine:
+
+```sh
+sudo rm /etc/netplan/60-vm-bridge.yaml && sudo netplan apply
+virsh --connect qemu:///system net-destroy lan
+virsh --connect qemu:///system net-undefine lan
+sudo rm /etc/qemu/bridge.conf
+sudo dpkg-statoverride --remove /usr/lib/qemu/qemu-bridge-helper
+sudo chmod u-s /usr/lib/qemu/qemu-bridge-helper
+```
+
+If the bridge ever leaves a machine without network, the first command,
+run at its console, puts the interface back the way it was.
+
 ## Syncthing Ignore Files
 
 Drop `<username>.stignore` into `inventory/group_vars/stignore/` to have
@@ -270,7 +327,7 @@ For routine updates after that, see
 [Keep Machines Up to Date](#keep-machines-up-to-date) below.
 
 `provision.yaml`'s tasks are tagged by concern (`timezone`, `ufw`, `preferences`, `users`, `apt_packages`,
-`git`, `snap_packages`, `vscodium`, `docker`, `rtcwake`, `syncthing`, `node_exporter`, `kvmhosts`), so you
+`git`, `snap_packages`, `vscodium`, `docker`, `rtcwake`, `syncthing`, `node_exporter`, `virtualization`), so you
 can run a slice of it without touching the rest — e.g. to pick up a new
 user you just added to `group_vars/all.yaml` without re-running everything
 else:

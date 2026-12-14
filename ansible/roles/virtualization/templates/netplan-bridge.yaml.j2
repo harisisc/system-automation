@@ -1,0 +1,16 @@
+# Managed by Ansible (virtualization role): LAN bridge for VMs.
+network:
+  version: 2
+  renderer: NetworkManager
+  ethernets:
+    {{ virtualization_bridge_interface }}:
+      dhcp4: false
+      dhcp6: false
+  bridges:
+    {{ virtualization_bridge_name }}:
+      interfaces: [{{ virtualization_bridge_interface }}]
+      macaddress: "{{ ansible_facts[virtualization_bridge_interface]['macaddress'] }}"
+      dhcp4: true
+      parameters:
+        stp: false
+        forward-delay: 0

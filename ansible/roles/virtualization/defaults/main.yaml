@@ -1,0 +1,31 @@
+---
+# Users added to the libvirt group, so they can manage system VMs
+# (qemu:///system, e.g. in virt-manager) without sudo.
+libvirt_users: []
+
+virtualization_packages:
+  - qemu-system-x86
+  - qemu-utils
+  - libvirt-daemon-system
+  - libvirt-clients
+  - bridge-utils
+  - virtinst
+  - gnome-boxes
+  - virt-manager
+
+# LAN bridge, so VMs can get their own IP on the LAN (from the router's
+# DHCP) instead of sitting behind libvirt's NAT network (virbr0). Opt-in
+# per host: set this to the host's wired interface (e.g. enp35s0, see
+# `ip link`) in its host_vars. Empty = no bridge. Wi-Fi can't be bridged.
+virtualization_bridge_interface: ""
+
+# Name of the bridge the host's wired interface is moved onto. The host
+# itself then gets its LAN IP on the bridge (same MAC, so same lease).
+virtualization_bridge_name: br0
+
+# libvirt network for the bridge, to pick in virt-manager's NIC settings.
+virtualization_libvirt_network: lan
+
+# Lets user-session VMs (GNOME Boxes, virt-manager's "User session")
+# attach to the bridge. Made setuid root by the role.
+virtualization_bridge_helper: /usr/lib/qemu/qemu-bridge-helper

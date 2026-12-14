@@ -88,11 +88,12 @@
         name: node_exporter
       tags: [node_exporter]
 
-    # libvirt/QEMU/GNOME Boxes, and adds libvirt_users to the libvirt
-    # group. Skipped on machines that are themselves VMs (nested
-    # virtualization isn't worth it there).
+    # libvirt/QEMU/virt-manager/GNOME Boxes, adds libvirt_users to the
+    # libvirt group, and (on hosts that set virtualization_bridge_interface)
+    # a LAN bridge for VMs. Skipped on machines that are themselves VMs
+    # (nested virtualization isn't worth it there).
     - name: Install KVM and libvirt
       ansible.builtin.import_role:
-        name: kvmhosts
+        name: virtualization
       when: ansible_facts['virtualization_role'] | default('host') != 'guest'
-      tags: [kvmhosts]
+      tags: [virtualization]
