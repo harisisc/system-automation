@@ -62,24 +62,18 @@ systemctl list-timers daily-wake.timer
 "Woke for daily sync" without a `suspend exit` just before it means the
 machine was already awake.
 
-## 2. preferences role: editor and gitconfig tasks aren't wired in
+## 2. preferences role: editor task isn't wired in
 
-`ansible/roles/preferences/tasks/main.yaml` only imports `location.yaml`.
-`editor.yaml` (vim as default editor, `EDITOR`/`VISUAL` in
-`/etc/profile.d`) and `git.yaml` (a `~/.gitconfig` from each user's
-`git:` entry in `group_vars`, needs `user`, `git_user_name` and
-`git_user_email`) are in the role but not imported from `main.yaml`
-yet. Decide whether to import them (git per user), fold them into other
-roles, or drop them. Things to look at first:
+`ansible/roles/preferences/tasks/editor.yaml` (vim as default editor,
+`EDITOR`/`VISUAL` in `/etc/profile.d`) is in the role but not imported
+from `main.yaml` yet. Decide whether to import it or drop it. Things to
+look at first:
 
-- **It overwrites `~/.gitconfig` completely**, from a template holding
-  only `user.name` and `user.email`, so any other git settings a user
-  has are lost on every run. `community.general.git_config` would set
-  just those two keys.
 - **`vim` is installed twice.** It's already in `apt_packages_list`.
-- **`editor.yaml` is machine-wide** and doesn't need a user, so it can
-  be imported unconditionally, like `location.yaml`. `git.yaml` has to
-  run once per user.
+- **It's machine-wide** and doesn't need a user, so it can be imported
+  unconditionally, like `location.yaml`.
+
+(The gitconfig task that used to be here moved to the `git` role.)
 
 ## 3. Prometheus: scrape node_exporter and alert on disk usage
 

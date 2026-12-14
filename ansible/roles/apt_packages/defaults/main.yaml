@@ -11,7 +11,6 @@ apt_packages_list:
   - net-tools
   - netcat-openbsd
   - telnet
-  - git
   - vim
   - openssh-server
   - jq

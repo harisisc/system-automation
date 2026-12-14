@@ -1,0 +1,10 @@
+---
+# Each configured user's git SSH key, relative to their home. Separate
+# from the general ~/.ssh/id_ed25519 the users role creates, so it can be
+# added to (and revoked from) GitHub on its own.
+git_ssh_key_file: .ssh/id_ed25519_git
+
+# Git servers that should use that key. Each gets a Host entry in the
+# user's ~/.ssh/config pointing at it.
+git_ssh_hosts:
+  - github.com

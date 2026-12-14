@@ -11,6 +11,9 @@ users:
     syncthing:
       port: 8384      # GUI, on 127.0.0.1 only
       sync_port: 22000 # sync, opened to the LAN; one per user
+    # Optional. With it, the git role sets this user's git user.name and
+    # user.email, and creates a git SSH key for them on each machine (to
+    # upload to GitHub). Without it (like bsmith below), neither happens.
     git:
       user_name: jsmith
       user_email: jane.smith@example.com

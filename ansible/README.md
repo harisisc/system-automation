@@ -180,9 +180,41 @@ The `users` role gives every user their own SSH key on each machine,
 tell keys apart. It's created only when the user has none, and an
 existing key is never replaced. No passphrase; add one with
 `ssh-keygen -p` if wanted. New public keys are printed in the run's
-output; copy them to GitHub, other machines' `authorized_keys`, and so
-on by hand. `~/.ssh` isn't synced by Syncthing (`.stignore` ignores
+output; copy them to other machines' `authorized_keys` and so on by
+hand. Git uses its own key instead (see [Git SSH Keys](#git-ssh-keys)). `~/.ssh` isn't synced by Syncthing (`.stignore` ignores
 `/.*`), so each machine keeps its own key.
+
+## Git SSH Keys
+
+The `git` role (run by `provision.yaml` and `full_update`) installs git,
+sets `user.name` and `user.email` in `~/.gitconfig` for every user with
+a `git:` entry in `group_vars/all.yaml` (other settings there are left
+alone), and gives each of those users a second, git-only SSH key on each machine,
+`~/.ssh/id_ed25519_git`, with a comment of `<username>@<hostname> (git)`.
+Like the general key, it's created only when missing, never replaced,
+and has no passphrase. The role also adds a block to the user's
+`~/.ssh/config` so SSH uses this key for `github.com` (the servers are
+listed in `git_ssh_hosts`, see `roles/git/defaults/main.yaml`).
+
+**Each new key has to be uploaded to GitHub by hand.** The run prints
+new public keys under "Show newly created git SSH public keys"; or, as
+the user on that machine:
+
+```sh
+cat ~/.ssh/id_ed25519_git.pub
+```
+
+Add it in GitHub under **Settings → SSH and GPG keys → New SSH key**
+(key type **Authentication Key**), titled with the machine's hostname.
+Then check it works:
+
+```sh
+ssh -T git@github.com
+```
+
+which should answer *"Hi <github-username>! You've successfully
+authenticated..."*. When a machine is retired, delete its key from
+GitHub too.
 
 ## Syncthing Ignore Files
 
@@ -237,7 +269,7 @@ For routine updates after that, see
 [Keep Machines Up to Date](#keep-machines-up-to-date) below.
 
 `provision.yaml`'s tasks are tagged by concern (`timezone`, `ufw`, `preferences`, `users`, `apt_packages`,
-`snap_packages`, `vscodium`, `docker`, `rtcwake`, `syncthing`, `node_exporter`, `kvmhosts`), so you
+`git`, `snap_packages`, `vscodium`, `docker`, `rtcwake`, `syncthing`, `node_exporter`, `kvmhosts`), so you
 can run a slice of it without touching the rest — e.g. to pick up a new
 user you just added to `group_vars/all.yaml` without re-running everything
 else:
@@ -270,17 +302,18 @@ schedule you like:
 ansible-playbook playbooks/run_role.yaml -e role_name=full_update --limit workstations
 ```
 
-It runs four existing roles in order:
+It runs five existing roles in order:
 
 | Step | Role | What it does |
 | --- | --- | --- |
 | 1 | `system_update` | Refreshes the apt cache and upgrades all apt packages, then runs `snap refresh` and `flatpak update` (each only if snapd/flatpak is installed). |
 | 2 | `apt_packages` | Installs anything in `apt_packages_list` + `apt_packages_extra` that's missing. |
-| 3 | `snap_packages` | Installs anything in `snap_packages_list` + `snap_packages_extra` that's missing. |
-| 4 | `vscodium` | Installs the VSCodium snap if missing, then anything in `vscodium_extensions_list` + `vscodium_extensions_extra` that's missing, for every configured user. |
+| 3 | `git` | Installs git, and creates any user's missing git SSH key (see [Git SSH Keys](#git-ssh-keys)). |
+| 4 | `snap_packages` | Installs anything in `snap_packages_list` + `snap_packages_extra` that's missing. |
+| 5 | `vscodium` | Installs the VSCodium snap if missing, then anything in `vscodium_extensions_list` + `vscodium_extensions_extra` that's missing, for every configured user. |
 
 Upgrades come first so the installs run against a fresh package cache.
-Steps 2-4 only add things. They never remove any, so taking a package or
+Steps 2-5 only add things. They never remove any, so taking a package or
 extension off a list doesn't uninstall it from machines that already have it.
 VSCodium updates its extensions itself.
 
@@ -296,4 +329,4 @@ Variations:
 - **Only upgrade what's installed** (skip the package lists): use
   `-e role_name=system_update`.
 - **Only install missing packages** (no upgrades): run `provision.yaml`
-  with `--tags apt_packages,snap_packages,vscodium`.
+  with `--tags apt_packages,git,snap_packages,vscodium`.

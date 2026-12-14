@@ -7,9 +7,9 @@ docs for that piece; this page is just the order to run them in.
 
 Not covered here — deliberately out of scope for a clean install:
 
-- **`preferences`' per-user editor/gitconfig tasks** — provision only
-  runs its machine-wide part (location services) so far (see
-  [`TODO.md`](TODO.md#2-preferences-role-editor-and-gitconfig-tasks-arent-wired-in)).
+- **`preferences`' editor task** (vim as the default editor) — it's in
+  the role but not wired in yet (see
+  [`TODO.md`](TODO.md#2-preferences-role-editor-task-isnt-wired-in)).
 
 ## 0. One-time prerequisites (skip if already done)
 
@@ -246,7 +246,8 @@ the ufw firewall (incoming denied except SSH from LAN and Tailscale, and
 Syncthing and mDNS from LAN), enables
 location services and sets power defaults (screen off after 5 min;
 suspend after 15 min on battery, 1 hour on AC), installs
-the curated apt/snap package lists, rtcwake, Syncthing, Docker
+the curated apt/snap package lists, git (with each user's git
+name/email and a git SSH key per user, see step 10), VSCodium, rtcwake, Syncthing, Docker
 (engine + group membership), node_exporter (only on hosts with
 `node_exporter_enabled: true`), KVM/libvirt (skipped when the machine is
 itself a VM), and sets avatars/group membership for
@@ -258,6 +259,23 @@ ansible-playbook playbooks/provision.yaml --limit the-new-hostname
 
 See [`ansible/README.md`](ansible/README.md#run-playbooks) for running a
 slice of it by tag (`--tags users`, `--skip-tags docker`, etc).
+
+## 10. Upload each user's git SSH key to GitHub
+
+Provision created a git-only SSH key on this machine for every
+configured user with a `git:` entry in `group_vars/all.yaml`, and printed the new public keys near the end of its output
+("Show newly created git SSH public keys"). GitHub doesn't know about
+them yet, so `git clone git@github.com:...` fails until each user adds
+theirs. As each user, on the new machine:
+
+```sh
+cat ~/.ssh/id_ed25519_git.pub
+```
+
+Paste it into GitHub under **Settings → SSH and GPG keys → New SSH key**
+(key type **Authentication Key**), titled with the machine's hostname,
+then check with `ssh -T git@github.com`. See
+[`ansible/README.md`](ansible/README.md#git-ssh-keys).
 
 The machine is now fully provisioned. Ongoing maintenance after this is
 just `ansible-playbook playbooks/run_role.yaml -e role_name=full_update

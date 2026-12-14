@@ -1,0 +1,70 @@
+---
+- name: Install git
+  ansible.builtin.apt:
+    name: git
+    state: present
+
+# A key per user per machine, used only for git, for users with a git:
+# entry in group_vars (others get no key). Only created when the user
+# doesn't have one yet; an existing key is never replaced. No
+# passphrase (it can't be typed in unattended); add one later with
+# `ssh-keygen -p -f ~/.ssh/id_ed25519_git` if wanted. The comment says
+# which machine it's from, so keys can be told apart on GitHub. The
+# public key is uploaded to GitHub by hand (see "Git SSH Keys" in the
+# README).
+- name: Create each user's git SSH key for this machine
+  ansible.builtin.user:
+    name: "{{ item.username }}"
+    generate_ssh_key: true
+    ssh_key_type: ed25519
+    ssh_key_file: "{{ git_ssh_key_file }}"
+    ssh_key_comment: "{{ item.username }}@{{ ansible_facts['hostname'] }} (git)"
+  loop: "{{ users | selectattr('git', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.username }}"
+  register: git_ssh_keys
+
+# Without this, ssh only tries the default key names, never this one.
+# IdentitiesOnly stops it offering the user's other keys first.
+- name: Point SSH at the git key for git servers
+  ansible.builtin.blockinfile:
+    path: "/home/{{ item.username }}/.ssh/config"
+    marker: "# {mark} ANSIBLE MANAGED BLOCK: git"
+    block: |
+      {% for host in git_ssh_hosts %}
+      Host {{ host }}
+          IdentityFile ~/{{ git_ssh_key_file }}
+          IdentitiesOnly yes
+      {% endfor %}
+    create: true
+    owner: "{{ item.username }}"
+    group: "{{ item.username }}"
+    mode: "0600"
+  loop: "{{ users | selectattr('git', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.username }}"
+
+- name: Show newly created git SSH public keys (upload these to GitHub)
+  ansible.builtin.debug:
+    msg: "{{ item.ssh_public_key }}"
+  loop: "{{ git_ssh_keys.results | selectattr('changed') | list }}"
+  loop_control:
+    label: "{{ item.item.username }}"
+
+# Per user, from the user's git: entry in group_vars (users without one
+# are skipped). Sets only user.name and user.email with `git config
+# --global`, so anything else in the user's ~/.gitconfig is left alone.
+- name: Set each user's git name and email
+  community.general.git_config:
+    scope: global
+    name: "user.{{ item.1 }}"
+    value: "{{ item.0.git['user_' ~ item.1] }}"
+  become: true
+  become_user: "{{ item.0.username }}"
+  environment:
+    HOME: "/home/{{ item.0.username }}"
+  loop: >-
+    {{ users | selectattr('git', 'defined')
+       | product(['name', 'email']) | list }}
+  loop_control:
+    label: "{{ item.0.username }}: user.{{ item.1 }}"

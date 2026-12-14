@@ -19,8 +19,7 @@
         name: ufw
       tags: [ufw]
 
-    # Machine-wide preferences only (location services). Called without a
-    # user, so the role's per-user editor/gitconfig tasks are skipped.
+    # Machine-wide preferences (location services, power defaults).
     - name: Configure system preferences
       ansible.builtin.import_role:
         name: preferences
@@ -36,7 +35,14 @@
       ansible.builtin.import_role:
         name: apt_packages
       tags: [apt_packages]
-      
+
+    # git, a git-only SSH key per user for GitHub, and each user's git
+    # name/email (from their git: entry in group_vars).
+    - name: Install git and create git SSH keys
+      ansible.builtin.import_role:
+        name: git
+      tags: [git]
+
     - name: Install base snap packages
       ansible.builtin.import_role:
         name: snap_packages
