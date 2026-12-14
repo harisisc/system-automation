@@ -9,5 +9,3 @@ snap_packages_list:
   - name: chromium
   - name: signal-desktop
   - name: zoom-client
-  - name: codium
-    classic: true

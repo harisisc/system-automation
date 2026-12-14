@@ -11,5 +11,5 @@ vscodium_extensions_list:
 # overriding vscodium_extensions_list, which would replace the whole list.
 vscodium_extensions_extra: []
 
-# The codium snap (see roles/snap_packages) puts its CLI here.
+# Where the codium snap puts its CLI.
 vscodium_bin: /snap/bin/codium

@@ -237,7 +237,7 @@ For routine updates after that, see
 [Keep Machines Up to Date](#keep-machines-up-to-date) below.
 
 `provision.yaml`'s tasks are tagged by concern (`timezone`, `ufw`, `preferences`, `users`, `apt_packages`,
-`snap_packages`, `vscodium_extensions`, `docker`, `rtcwake`, `syncthing`, `node_exporter`, `kvmhosts`), so you
+`snap_packages`, `vscodium`, `docker`, `rtcwake`, `syncthing`, `node_exporter`, `kvmhosts`), so you
 can run a slice of it without touching the rest — e.g. to pick up a new
 user you just added to `group_vars/all.yaml` without re-running everything
 else:
@@ -277,7 +277,7 @@ It runs four existing roles in order:
 | 1 | `system_update` | Refreshes the apt cache and upgrades all apt packages, then runs `snap refresh` and `flatpak update` (each only if snapd/flatpak is installed). |
 | 2 | `apt_packages` | Installs anything in `apt_packages_list` + `apt_packages_extra` that's missing. |
 | 3 | `snap_packages` | Installs anything in `snap_packages_list` + `snap_packages_extra` that's missing. |
-| 4 | `vscodium_extensions` | Installs anything in `vscodium_extensions_list` + `vscodium_extensions_extra` that's missing, for every configured user. |
+| 4 | `vscodium` | Installs the VSCodium snap if missing, then anything in `vscodium_extensions_list` + `vscodium_extensions_extra` that's missing, for every configured user. |
 
 Upgrades come first so the installs run against a fresh package cache.
 Steps 2-4 only add things. They never remove any, so taking a package or
@@ -296,4 +296,4 @@ Variations:
 - **Only upgrade what's installed** (skip the package lists): use
   `-e role_name=system_update`.
 - **Only install missing packages** (no upgrades): run `provision.yaml`
-  with `--tags apt_packages,snap_packages`.
+  with `--tags apt_packages,snap_packages,vscodium`.

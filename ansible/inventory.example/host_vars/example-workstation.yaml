@@ -19,6 +19,6 @@ snap_packages_extra:
 node_exporter_enabled: true
 
 # Installed for every user on this host on top of the shared
-# vscodium_extensions_list (see roles/vscodium_extensions/defaults/main.yaml).
+# vscodium_extensions_list (see roles/vscodium/defaults/main.yaml).
 vscodium_extensions_extra:
   - redhat.ansible

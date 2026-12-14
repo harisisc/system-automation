@@ -1,6 +1,6 @@
 ---
 # Regular maintenance pass: upgrade everything already installed, then
-# install anything from the curated apt/snap lists that's missing (e.g.
+# install anything from the curated apt/snap/VSCodium extension lists that's missing (e.g.
 # a package added to apt_packages_list or snap_packages_extra since the
 # host was last provisioned).
 #
@@ -18,6 +18,6 @@
   ansible.builtin.import_role:
     name: snap_packages
 
-- name: Install missing VSCodium extensions
+- name: Install VSCodium and missing extensions
   ansible.builtin.import_role:
-    name: vscodium_extensions
+    name: vscodium

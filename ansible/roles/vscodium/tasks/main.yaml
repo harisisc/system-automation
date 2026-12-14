@@ -1,21 +1,34 @@
 ---
-# Extensions are per-user (~/.vscode-oss/extensions), so this runs the
-# codium CLI as each configured user. Needs VSCodium installed first
-# (the codium snap, from the snap_packages role).
+# Installs VSCodium (the codium snap) and the configured extensions.
+# Extensions are per-user (~/.vscode-oss/extensions), so they're installed
+# by running the codium CLI as each configured user.
 #
 # Only adds extensions: one taken off the lists stays installed. Updates
 # are left to VSCodium's own auto-update.
-- name: Check that VSCodium is installed
+- name: Ensure snapd is enabled and running
+  ansible.builtin.systemd:
+    name: snapd
+    enabled: true
+    state: started
+
+- name: Install the VSCodium snap
+  community.general.snap:
+    name: codium
+    classic: true
+    state: present
+  # Same transient "IndexError: list index out of range" crash as in the
+  # snap_packages role; retry it.
+  register: vscodium_snap
+  until: vscodium_snap is succeeded
+  retries: 3
+  delay: 15
+
+# Under --check the snap above isn't really installed, so on a host
+# without VSCodium there's no CLI to query; skip the extension tasks then.
+- name: Check that the VSCodium CLI exists
   ansible.builtin.stat:
     path: "{{ vscodium_bin }}"
   register: vscodium_bin_stat
-
-- name: Report VSCodium missing
-  ansible.builtin.debug:
-    msg: >-
-      {{ vscodium_bin }} not found, so no VSCodium extensions are
-      installed. Install the codium snap first (snap_packages role).
-  when: not vscodium_bin_stat.stat.exists
 
 # Read-only, so run it for real under --check too.
 - name: List each user's installed VSCodium extensions

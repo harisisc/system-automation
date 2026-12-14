@@ -42,11 +42,10 @@
         name: snap_packages
       tags: [snap_packages]
 
-    # Per-user, after snap_packages since it needs the codium snap.
-    - name: Install VSCodium extensions
+    - name: Install VSCodium and its extensions
       ansible.builtin.import_role:
-        name: vscodium_extensions
-      tags: [vscodium_extensions]
+        name: vscodium
+      tags: [vscodium]
 
     # Data Sync (rtcwake and syncthing)
     - name: Install and configure rtcwake
