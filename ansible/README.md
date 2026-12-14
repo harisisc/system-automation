@@ -205,7 +205,8 @@ cat ~/.ssh/id_ed25519_git.pub
 ```
 
 Add it in GitHub under **Settings → SSH and GPG keys → New SSH key**
-(key type **Authentication Key**), titled with the machine's hostname.
+(key type **Authentication Key**), with the title the run printed next to the key
+(`<username>@<hostname> (git)`, the same as the key's comment).
 Then check it works:
 
 ```sh

@@ -46,7 +46,9 @@
 
 - name: Show newly created git SSH public keys (upload these to GitHub)
   ansible.builtin.debug:
-    msg: "{{ item.ssh_public_key }}"
+    msg:
+      - "GitHub title: {{ item.item.username }}@{{ ansible_facts['hostname'] }} (git)"
+      - "Key: {{ item.ssh_public_key | default('(not created under --check)') }}"
   loop: "{{ git_ssh_keys.results | selectattr('changed') | list }}"
   loop_control:
     label: "{{ item.item.username }}"

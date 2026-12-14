@@ -273,7 +273,8 @@ cat ~/.ssh/id_ed25519_git.pub
 ```
 
 Paste it into GitHub under **Settings → SSH and GPG keys → New SSH key**
-(key type **Authentication Key**), titled with the machine's hostname,
+(key type **Authentication Key**), with the title the run printed next to the key
+(`<username>@<hostname> (git)`),
 then check with `ssh -T git@github.com`. See
 [`ansible/README.md`](ansible/README.md#git-ssh-keys).
 
